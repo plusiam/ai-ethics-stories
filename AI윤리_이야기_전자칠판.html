@@ -130,6 +130,10 @@ body::before{
 .preset{display:flex; gap:14px; flex-wrap:wrap; justify-content:center}
 .pbtn{font-size:clamp(17px,1.8vw,24px); font-weight:700; padding:14px 30px; border-radius:14px; background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.3); color:#fff; transition:background .15s}
 .pbtn:hover{background:rgba(255,255,255,.26)}
+.adjust{display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center}
+.adjust-label{font-size:clamp(14px,1.4vw,18px); font-weight:700; opacity:.7; margin-right:6px}
+.abtn{font-size:clamp(15px,1.6vw,21px); font-weight:700; padding:10px 22px; border-radius:12px; background:rgba(255,255,255,.10); border:2px solid rgba(255,255,255,.24); color:#fff; transition:background .15s; font-variant-numeric:tabular-nums}
+.abtn:hover{background:rgba(255,255,255,.22)}
 .timer-ctrl{display:flex; gap:14px}
 .tcbtn{font-size:clamp(16px,1.7vw,22px); font-weight:700; padding:12px 28px; border-radius:14px; background:rgba(255,255,255,.16); border:2px solid rgba(255,255,255,.3); color:#fff}
 .tcbtn.stop{background:var(--con); border-color:var(--con)}
@@ -166,6 +170,13 @@ body::before{
     <button class="pbtn" data-min="2">2분</button>
     <button class="pbtn" data-min="3">3분</button>
     <button class="pbtn" data-min="5">5분</button>
+  </div>
+  <div class="adjust" id="adjustRow">
+    <span class="adjust-label">시간 조절</span>
+    <button class="abtn" data-sec="-60">−1분</button>
+    <button class="abtn" data-sec="-30">−30초</button>
+    <button class="abtn" data-sec="30">+30초</button>
+    <button class="abtn" data-sec="60">+1분</button>
   </div>
   <div class="timer-ctrl">
     <button class="tcbtn" id="timerToggle">시작</button>
@@ -476,6 +487,14 @@ document.getElementById('timerClose').addEventListener('click', closeTimer);
 timerToggleBtn.addEventListener('click', toggleTimer);
 document.querySelectorAll('.pbtn').forEach(b=>{
   b.addEventListener('click', ()=>{ stopTimer(); setTimer(parseInt(b.dataset.min)*60); });
+});
+// 교사가 시간을 자유롭게 조절 (±30초/±1분, 10초~60분 범위, 진행 중에도 가능)
+document.querySelectorAll('.abtn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    timerRemain = Math.min(3600, Math.max(10, timerRemain + parseInt(b.dataset.sec)));
+    timerNum.classList.remove('timer-done'); timerLabel.textContent='모둠 토론 시간';
+    paintTimer();
+  });
 });
 
 /* ================= 키보드 조작 ================= */

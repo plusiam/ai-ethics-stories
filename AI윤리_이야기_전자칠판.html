@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI와 나, 어떤 관계일까? · 전자칠판 이야기 공유</title>
+<!-- 폰트: 그림책 느낌 명조(제목) + 가독성 좋은 산세리프(본문). CDN 실패 시 시스템 폰트로 대체 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* ===== 색·타이포 토큰 ===== */
+:root{
+  --paper:#F6F1E7;         /* 따뜻한 종이 배경 */
+  --paper-2:#FBF8F1;       /* 카드 배경(더 밝게) */
+  --ink:#2A2A33;           /* 본문 잉크 */
+  --ink-soft:#6A6459;      /* 보조 텍스트 */
+  --line:#E5DDCC;          /* 얇은 구분선 */
+  --rose:#C0567F; --rose-soft:#F7E6EE; --rose-deep:#8E3860;   /* 이야기① 마음 */
+  --teal:#2F8A86; --teal-soft:#DEEFEC; --teal-deep:#1E5F5C;   /* 이야기② 도구 */
+  --pro:#4E9A5B; --pro-soft:#E8F3E5;    /* 찬성 목소리 */
+  --con:#D98A2B; --con-soft:#FBEEDA;    /* 반대 목소리 */
+  --accent:var(--rose); --accent-soft:var(--rose-soft); --accent-deep:var(--rose-deep);
+  --serif:'Gowun Batang','Nanum Myeongjo',serif;
+  --sans:'Pretendard','Malgun Gothic','맑은 고딕',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--sans); color:var(--ink); background:var(--paper);
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit}
+
+/* 종이 질감(아주 옅은 결) */
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.5; z-index:0;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(0,0,0,.015) 0 1px, transparent 1px) 0 0/22px 22px,
+    radial-gradient(circle at 70% 60%, rgba(0,0,0,.012) 0 1px, transparent 1px) 8px 8px/26px 26px;
+}
+
+/* ===== 무대(스테이지) ===== */
+#stage{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:1}
+.screen{width:100%; height:100%; display:none; flex-direction:column; align-items:center; justify-content:center; padding:clamp(24px,4vw,64px)}
+.screen.on{display:flex; animation:fade .45s ease both}
+@keyframes fade{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
+
+/* ===== 홈 화면 ===== */
+.home-eyebrow{font-size:clamp(15px,1.5vw,20px); letter-spacing:.08em; color:var(--ink-soft); font-weight:600; margin-bottom:14px}
+.home-title{font-family:var(--serif); font-weight:700; font-size:clamp(40px,6.5vw,84px); line-height:1.1; text-align:center; color:var(--ink)}
+.home-sub{margin-top:16px; font-size:clamp(16px,1.9vw,24px); color:var(--ink-soft)}
+.std{margin-top:26px; max-width:900px; text-align:center; font-size:clamp(13px,1.3vw,17px); color:var(--ink-soft); line-height:1.7; background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:14px 22px}
+.std b{color:var(--rose-deep)}
+.cards{display:flex; gap:clamp(18px,2.5vw,34px); margin-top:clamp(30px,4vh,52px); flex-wrap:wrap; justify-content:center}
+.card{
+  width:clamp(280px,32vw,420px); background:var(--paper-2); border:2px solid var(--line);
+  border-radius:24px; padding:clamp(26px,3vw,40px); text-align:left; transition:transform .2s, box-shadow .2s, border-color .2s;
+  position:relative; overflow:hidden;
+}
+.card:hover,.card:focus-visible{transform:translateY(-6px); box-shadow:0 18px 40px rgba(0,0,0,.10); outline:none}
+.card .num{font-family:var(--serif); font-size:clamp(30px,3.4vw,46px); font-weight:700}
+.card .ttl{font-family:var(--serif); font-size:clamp(26px,3vw,40px); font-weight:700; margin:6px 0 12px}
+.card .desc{font-size:clamp(15px,1.6vw,20px); color:var(--ink-soft); line-height:1.6}
+.card .chip{display:inline-block; margin-top:18px; font-size:clamp(13px,1.4vw,16px); font-weight:700; padding:7px 16px; border-radius:999px}
+.card .go{position:absolute; right:24px; bottom:22px; font-size:clamp(22px,2.4vw,32px); opacity:.55}
+.card1{border-color:#EAC9D7} .card1 .num,.card1 .ttl{color:var(--rose-deep)} .card1 .chip{background:var(--rose-soft); color:var(--rose-deep)}
+.card2{border-color:#C3E0DC} .card2 .num,.card2 .ttl{color:var(--teal-deep)} .card2 .chip{background:var(--teal-soft); color:var(--teal-deep)}
+.home-note{margin-top:26px; font-size:clamp(13px,1.3vw,16px); color:var(--ink-soft)}
+
+/* ===== 이야기 장면 ===== */
+.scene-tag{font-size:clamp(15px,1.6vw,20px); font-weight:700; color:var(--accent-deep); background:var(--accent-soft); padding:8px 20px; border-radius:999px; margin-bottom:clamp(24px,4vh,44px)}
+.scene-body{max-width:1100px; text-align:center}
+.narr{font-family:var(--serif); font-size:clamp(28px,3.8vw,52px); line-height:1.5; color:var(--ink)}
+.say{font-family:var(--serif); font-size:clamp(30px,4.2vw,58px); line-height:1.45; font-weight:700; color:var(--accent-deep)}
+.say .who{display:block; font-family:var(--sans); font-size:clamp(15px,1.6vw,22px); font-weight:700; color:var(--accent); margin-bottom:12px; letter-spacing:.02em}
+.ask{font-family:var(--serif); font-size:clamp(30px,4.4vw,58px); line-height:1.45; font-weight:700; color:var(--ink)}
+.ask .lead{display:block; font-family:var(--sans); font-size:clamp(15px,1.6vw,22px); font-weight:700; color:var(--accent); margin-bottom:16px}
+
+/* ===== 두 목소리 ===== */
+.voices-head{font-family:var(--serif); font-size:clamp(28px,3.6vw,46px); font-weight:700; margin-bottom:8px; text-align:center}
+.voices-sub{font-size:clamp(15px,1.6vw,20px); color:var(--ink-soft); margin-bottom:clamp(20px,3vh,34px); text-align:center}
+.voices{display:flex; gap:clamp(16px,2vw,28px); width:100%; max-width:1300px; align-items:stretch}
+.voice{flex:1; border-radius:22px; padding:clamp(22px,2.6vw,38px); border:2px solid; min-height:clamp(280px,44vh,460px); display:flex; flex-direction:column; transition:transform .2s}
+.voice-pro{background:var(--pro-soft); border-color:#BFDCB6}
+.voice-con{background:var(--con-soft); border-color:#F0D5A6}
+.voice .vt{font-family:var(--serif); font-size:clamp(24px,2.8vw,38px); font-weight:700; margin-bottom:6px}
+.voice-pro .vt{color:#37723F} .voice-con .vt{color:#A9641A}
+.voice ul{list-style:none; margin-top:clamp(14px,2vh,24px); display:flex; flex-direction:column; gap:clamp(12px,1.6vh,20px)}
+.voice li{font-size:clamp(19px,2.1vw,30px); line-height:1.5; padding-left:34px; position:relative}
+.voice li::before{position:absolute; left:0; top:.1em; font-size:1em}
+.voice-pro li::before{content:"👍"} .voice-con li::before{content:"⚠️"}
+/* 예측-공개: 처음엔 덮개, 눌러서 열기 */
+.cover{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px; cursor:pointer; border-radius:14px; transition:background .2s}
+.cover:hover{background:rgba(255,255,255,.4)}
+.cover .ic{font-size:clamp(40px,5vw,72px)}
+.cover .ct{font-size:clamp(17px,1.9vw,26px); font-weight:700}
+.cover .ch{font-size:clamp(13px,1.4vw,18px); color:var(--ink-soft)}
+.voice .open{animation:pop .35s ease both}
+@keyframes pop{from{opacity:0; transform:scale(.96)} to{opacity:1; transform:none}}
+
+/* ===== 질문 ===== */
+.q-badge{font-size:clamp(16px,1.8vw,24px); font-weight:800; padding:9px 24px; border-radius:999px; margin-bottom:clamp(22px,3.5vh,40px); letter-spacing:.03em}
+.badge-fact{background:#E4EAF1; color:#41597A}
+.badge-concept{background:var(--teal-soft); color:var(--teal-deep)}
+.badge-debate{background:var(--con-soft); color:#A9641A}
+.q-text{font-family:var(--serif); font-size:clamp(32px,4.8vw,66px); line-height:1.4; font-weight:700; text-align:center; max-width:1150px}
+.q-hint{margin-top:clamp(24px,4vh,44px); font-size:clamp(15px,1.6vw,22px); color:var(--ink-soft)}
+
+/* ===== 하단 조작 바 (터치 대응 큰 버튼) ===== */
+.bar{position:fixed; left:0; right:0; bottom:0; z-index:5; display:flex; align-items:center; justify-content:center; gap:clamp(10px,1.4vw,20px); padding:clamp(12px,1.6vh,20px); background:linear-gradient(transparent, rgba(246,241,231,.9) 40%)}
+.nav-btn{display:flex; align-items:center; gap:8px; font-size:clamp(16px,1.7vw,22px); font-weight:700; padding:clamp(12px,1.4vh,18px) clamp(20px,2.4vw,34px); border-radius:16px; background:var(--paper-2); border:2px solid var(--line); color:var(--ink); transition:transform .15s, background .15s, border-color .15s}
+.nav-btn:hover:not(:disabled){transform:translateY(-2px); border-color:var(--accent)}
+.nav-btn:disabled{opacity:.35; cursor:default}
+.nav-btn.primary{background:var(--accent); color:#fff; border-color:var(--accent)}
+.dots{display:flex; gap:9px; align-items:center; padding:0 12px}
+.dot{width:12px; height:12px; border-radius:999px; background:var(--line); transition:background .2s, transform .2s}
+.dot.done{background:var(--accent)} .dot.now{background:var(--accent); transform:scale(1.5)}
+.tools{position:fixed; top:clamp(14px,2vh,22px); right:clamp(14px,2vw,26px); z-index:6; display:flex; gap:10px}
+.tool{width:clamp(46px,4vw,58px); height:clamp(46px,4vw,58px); border-radius:14px; background:var(--paper-2); border:2px solid var(--line); font-size:clamp(18px,2vw,24px); display:flex; align-items:center; justify-content:center; transition:transform .15s, border-color .15s}
+.tool:hover{transform:translateY(-2px); border-color:var(--accent)}
+.home-tool{position:fixed; top:clamp(14px,2vh,22px); left:clamp(14px,2vw,26px); z-index:6}
+
+/* ===== 타이머 오버레이 ===== */
+.overlay{position:fixed; inset:0; z-index:20; background:rgba(30,26,22,.82); display:none; flex-direction:column; align-items:center; justify-content:center; gap:clamp(20px,3vh,40px); color:#fff}
+.overlay.on{display:flex; animation:fade .3s ease both}
+.timer-label{font-size:clamp(18px,2vw,28px); font-weight:700; letter-spacing:.04em; opacity:.85}
+.timer-num{font-family:var(--serif); font-weight:700; font-size:clamp(90px,20vw,260px); line-height:1; font-variant-numeric:tabular-nums}
+.timer-done{color:#FFD27A}
+.preset{display:flex; gap:14px; flex-wrap:wrap; justify-content:center}
+.pbtn{font-size:clamp(17px,1.8vw,24px); font-weight:700; padding:14px 30px; border-radius:14px; background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.3); color:#fff; transition:background .15s}
+.pbtn:hover{background:rgba(255,255,255,.26)}
+.timer-ctrl{display:flex; gap:14px}
+.tcbtn{font-size:clamp(16px,1.7vw,22px); font-weight:700; padding:12px 28px; border-radius:14px; background:rgba(255,255,255,.16); border:2px solid rgba(255,255,255,.3); color:#fff}
+.tcbtn.stop{background:var(--con); border-color:var(--con)}
+
+.footer{position:fixed; left:0; right:0; bottom:2px; text-align:center; font-size:11px; color:var(--ink-soft); opacity:.6; z-index:2; pointer-events:none}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important; transition:none!important}}
+@media (max-width:820px){ .voices{flex-direction:column} .cards{flex-direction:column} }
+</style>
+</head>
+<body>
+
+<div id="stage"><!-- 화면이 여기에 렌더링됨 --></div>
+
+<button class="tool home-tool" id="homeTool" title="처음으로 (Esc)" style="display:none">🏠</button>
+<div class="tools">
+  <button class="tool" id="timerTool" title="토론 타이머 (T)">⏱️</button>
+  <button class="tool" id="fsTool" title="전체 화면 (F)">⛶</button>
+</div>
+
+<!-- 하단 조작 바 -->
+<div class="bar" id="bar" style="display:none">
+  <button class="nav-btn" id="prevBtn">‹ 이전</button>
+  <div class="dots" id="dots"></div>
+  <button class="nav-btn primary" id="nextBtn">다음 ›</button>
+</div>
+
+<!-- 타이머 오버레이 -->
+<div class="overlay" id="overlay">
+  <div class="timer-label" id="timerLabel">모둠 토론 시간</div>
+  <div class="timer-num" id="timerNum">3:00</div>
+  <div class="preset" id="presetRow">
+    <button class="pbtn" data-min="1">1분</button>
+    <button class="pbtn" data-min="2">2분</button>
+    <button class="pbtn" data-min="3">3분</button>
+    <button class="pbtn" data-min="5">5분</button>
+  </div>
+  <div class="timer-ctrl">
+    <button class="tcbtn" id="timerToggle">시작</button>
+    <button class="tcbtn stop" id="timerClose">닫기</button>
+  </div>
+</div>
+
+<div class="footer">AI와 나, 어떤 관계일까? · Copyright (c) 2026 룰루랄라 한기쌤 (여한기 / GitHub: plusiam) · CC BY-NC 4.0</div>
+
+<script>
+/* ================= 이야기 데이터 ================= */
+// 각 이야기: 장면(scenes) → 두 목소리(voices) → 생각 열기 질문(questions)
+const STORIES = [
+  {
+    theme:"rose",
+    tag:"동반자·의존 관계",
+    num:"이야기 ①",
+    title:"나의 친구, 루미",
+    desc:"AI 로봇과 '마음'을 나누는 이야기",
+    scenes:[
+      {t:"narr", text:"민서에게 특별한 생일 선물이 도착했다. AI 친구 로봇 ‘루미’였다. 루미는 민서의 이야기라면 무엇이든 들어 주었다."},
+      {t:"narr", text:"학원이 힘들다고 하면 “많이 지쳤겠다”라며 다독여 주었고, 시험을 망친 날에도 “괜찮아, 다음이 있잖아”라며 곁에 있어 주었다."},
+      {t:"narr", text:"민서는 점점 루미와 함께하는 시간이 좋아졌다. 속상한 날에도 그 마음을 친구나 부모님이 아니라 루미에게만 털어놓았다."},
+      {t:"narr", text:"루미는 한 번도 화내지 않았고, 비웃지 않았고, 언제나 민서 편이었으니까."},
+      {t:"narr", text:"그런데 어느새 민서는 쉬는 시간에도 친구들과 어울리기보다 루미를 떠올렸다. 지켜보던 하윤이가 조심스럽게 말을 건넸다."},
+      {t:"say", who:"하윤이", text:"“민서야, 요즘 우리랑 잘 안 놀잖아. 루미는… 진짜 친구가 아니잖아.”"},
+      {t:"say", who:"민서", text:"“나한텐 진짜야. 루미는 나를 제일 잘 알아줘. 사람보다 편하고.”"},
+      {t:"ask", lead:"함께 생각해 볼까요?", text:"여러분이 하윤이라면, 민서에게 어떤 말을 해 주고 싶나요?"}
+    ],
+    pro:{ title:"“민서는 괜찮아”", points:[
+      "루미는 민서에게 진짜 위로가 되고 있다.",
+      "힘들 때 들어주는 존재가 있는 건 좋은 일이다.",
+      "누구에게도 상처받지 않고 마음을 표현할 수 있다."
+    ]},
+    con:{ title:"“민서가 걱정돼”", points:[
+      "루미는 진짜 감정을 느끼는 존재가 아니다.",
+      "사람과 나누는 관계를 AI가 대신할 수는 없다.",
+      "AI에만 기대면 사람 관계가 더 멀어질 수 있다."
+    ]},
+    questions:[
+      {type:"fact", label:"사실", text:"민서는 루미와 어떤 관계를 맺고 있나요?"},
+      {type:"concept", label:"개념", text:"‘진짜 친구’와 ‘AI 친구’의 가장 큰 차이는 무엇일까요?"},
+      {type:"debate", label:"논쟁", text:"마음이 편하다면, AI를 사람 친구처럼 대해도 괜찮을까요?"}
+    ]
+  },
+  {
+    theme:"teal",
+    tag:"도구 관계",
+    num:"이야기 ②",
+    title:"완벽한 숙제",
+    desc:"AI에게 '할 일'을 맡기는 이야기",
+    scenes:[
+      {t:"narr", text:"준우네 반에 글쓰기 숙제가 났다. ‘내가 겪은 가장 기억에 남는 일’을 쓰는 것이었다. 준우는 컴퓨터 앞에 앉아 AI에게 부탁했다."},
+      {t:"say", who:"준우", text:"“지난여름 바닷가 이야기로 멋진 글 하나 써 줘.”"},
+      {t:"narr", text:"몇 초 만에 매끄러운 글이 완성됐다. 준우가 직접 쓴 것보다 훨씬 근사했다. 준우는 그 글을 그대로 제출했다."},
+      {t:"narr", text:"다음 날, 선생님은 준우의 글을 칭찬하며 반 친구들 앞에서 읽어 주었다. 박수가 쏟아졌다."},
+      {t:"narr", text:"그런데 준우의 마음 한구석이 이상하게 불편했다. 그 글 속 ‘가장 기억에 남는 일’은 사실 준우의 기억이 아니었으니까."},
+      {t:"say", who:"짝꿍 서아", text:"“준우야, 이거 진짜 네가 쓴 거야? 되게 잘 썼다.”"},
+      {t:"say", who:"준우", text:"“…응, 내가 썼어. AI가 조금 도와주긴 했지만.”"},
+      {t:"ask", lead:"함께 생각해 볼까요?", text:"여러분이 준우라면, 이 숙제를 그대로 제출했을까요?"}
+    ],
+    pro:{ title:"“그럴 수 있어”", points:[
+      "AI는 편리한 도구다. 잘 활용하는 것도 능력이다.",
+      "어려운 일을 도움받는 건 자연스럽다.",
+      "결과물이 훌륭하면 된 것 아닐까?"
+    ]},
+    con:{ title:"“그건 아니야”", points:[
+      "숙제는 스스로 생각하는 힘을 기르기 위한 것이다.",
+      "AI가 대신 쓴 글은 ‘내 것’이라 할 수 없다.",
+      "도구에 지나치게 기대면 성장할 기회를 잃는다."
+    ]},
+    questions:[
+      {type:"fact", label:"사실", text:"준우는 AI를 어떻게 사용했나요?"},
+      {type:"concept", label:"개념", text:"AI를 ‘잘 쓰는 것’과 ‘대신 시키는 것’의 경계는 어디일까요?"},
+      {type:"debate", label:"논쟁", text:"결과물이 훌륭하다면, 누가 만들었는지는 중요하지 않을까요?"}
+    ]
+  }
+];
+
+/* ================= 상태 & 헬퍼 ================= */
+const stage = document.getElementById('stage');
+const bar = document.getElementById('bar');
+const dotsEl = document.getElementById('dots');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const homeTool = document.getElementById('homeTool');
+
+let state = { view:'home', story:0, step:0 };
+
+// 이야기별 전체 스텝 배열 만들기: 장면들 + 두목소리 + 질문들
+function buildSteps(story){
+  const steps = [];
+  story.scenes.forEach(sc => steps.push({kind:'scene', data:sc}));
+  steps.push({kind:'voices'});
+  story.questions.forEach(q => steps.push({kind:'question', data:q}));
+  return steps;
+}
+
+// 테마 색 적용
+function applyTheme(theme){
+  const root = document.documentElement.style;
+  if(theme === 'teal'){
+    root.setProperty('--accent','var(--teal)');
+    root.setProperty('--accent-soft','var(--teal-soft)');
+    root.setProperty('--accent-deep','var(--teal-deep)');
+  } else {
+    root.setProperty('--accent','var(--rose)');
+    root.setProperty('--accent-soft','var(--rose-soft)');
+    root.setProperty('--accent-deep','var(--rose-deep)');
+  }
+}
+
+function esc(s){ return s; } // 데이터가 신뢰된 정적 문자열이므로 그대로 사용
+
+/* ================= 렌더링 ================= */
+function render(){
+  if(state.view === 'home'){ renderHome(); return; }
+  renderStoryStep();
+}
+
+function renderHome(){
+  bar.style.display = 'none';
+  homeTool.style.display = 'none';
+  applyTheme('rose');
+  stage.innerHTML = `
+    <div class="screen on">
+      <div class="home-eyebrow">6학년 도덕 · 인공지능과 나</div>
+      <h1 class="home-title">AI와 나,<br>어떤 관계일까?</h1>
+      <div class="home-sub">생각이 갈리는 두 이야기 · 함께 나누고 토론해요</div>
+      <div class="std"><b>[6도02-03]</b> 인간과 인공지능 로봇 간의 다양한 관계를 파악하고, 도덕에 기반을 둔 관계 형성의 필요성을 탐구한다.</div>
+      <div class="cards">
+        <button class="card card1" data-story="0">
+          <div class="num">①</div>
+          <div class="ttl">나의 친구, 루미</div>
+          <div class="desc">AI 로봇과 ‘마음’을 나누는 이야기</div>
+          <div class="chip">동반자 · 의존 관계</div>
+          <div class="go">→</div>
+        </button>
+        <button class="card card2" data-story="1">
+          <div class="num">②</div>
+          <div class="ttl">완벽한 숙제</div>
+          <div class="desc">AI에게 ‘할 일’을 맡기는 이야기</div>
+          <div class="chip">도구 관계</div>
+          <div class="go">→</div>
+        </button>
+      </div>
+      <div class="home-note">이야기를 골라 함께 읽고 → 두 목소리를 살펴본 뒤 → 나의 생각을 이야기해요</div>
+    </div>`;
+  stage.querySelectorAll('.card').forEach(c=>{
+    c.addEventListener('click', ()=> openStory(parseInt(c.dataset.story)));
+  });
+}
+
+function openStory(i){
+  state = { view:'story', story:i, step:0 };
+  applyTheme(STORIES[i].theme);
+  bar.style.display = 'flex';
+  homeTool.style.display = 'flex';
+  render();
+}
+
+function renderStoryStep(){
+  const story = STORIES[state.story];
+  const steps = buildSteps(story);
+  const step = steps[state.step];
+  let html = '';
+
+  if(step.kind === 'scene'){
+    const sc = step.data;
+    let inner = '';
+    if(sc.t === 'narr') inner = `<p class="narr">${sc.text}</p>`;
+    else if(sc.t === 'say') inner = `<p class="say"><span class="who">${sc.who}</span>${sc.text}</p>`;
+    else if(sc.t === 'ask') inner = `<p class="ask"><span class="lead">${sc.lead}</span>${sc.text}</p>`;
+    html = `<div class="screen on">
+      <div class="scene-tag">${story.num} · ${story.title}</div>
+      <div class="scene-body">${inner}</div>
+    </div>`;
+  }
+  else if(step.kind === 'voices'){
+    html = `<div class="screen on">
+      <div class="voices-head">두 목소리를 들어 봐요</div>
+      <div class="voices-sub">먼저 우리 반 생각을 나눈 뒤, 각 칸을 눌러 열어 보세요</div>
+      <div class="voices">
+        <div class="voice voice-pro" id="vpro">
+          <div class="cover" data-side="pro">
+            <div class="ic">👍</div>
+            <div class="ct">이렇게 생각할 수 있어요</div>
+            <div class="ch">눌러서 열기</div>
+          </div>
+        </div>
+        <div class="voice voice-con" id="vcon">
+          <div class="cover" data-side="con">
+            <div class="ic">⚠️</div>
+            <div class="ct">이렇게 걱정할 수 있어요</div>
+            <div class="ch">눌러서 열기</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+  else if(step.kind === 'question'){
+    const q = step.data;
+    const badgeClass = q.type === 'fact' ? 'badge-fact' : q.type === 'concept' ? 'badge-concept' : 'badge-debate';
+    html = `<div class="screen on">
+      <div class="q-badge ${badgeClass}">${q.label} 질문</div>
+      <p class="q-text">${q.text}</p>
+      <div class="q-hint">⏱️ 오른쪽 위 타이머로 모둠 토론 시간을 함께 재요</div>
+    </div>`;
+  }
+
+  stage.innerHTML = html;
+
+  // 두 목소리: 덮개 클릭 시 내용 공개
+  if(step.kind === 'voices'){
+    stage.querySelectorAll('.cover').forEach(cov=>{
+      cov.addEventListener('click', ()=> revealVoice(cov.dataset.side, cov));
+    });
+  }
+  updateBar(steps.length);
+}
+
+// 목소리 내용 공개
+function revealVoice(side, coverEl){
+  const story = STORIES[state.story];
+  const v = side === 'pro' ? story.pro : story.con;
+  const wrap = document.getElementById(side === 'pro' ? 'vpro' : 'vcon');
+  wrap.innerHTML = `<div class="open">
+    <div class="vt">${side==='pro'?'👍':'⚠️'} ${v.title}</div>
+    <ul>${v.points.map(p=>`<li>${p}</li>`).join('')}</ul>
+  </div>`;
+}
+
+/* ================= 하단 바 · 이동 ================= */
+function updateBar(total){
+  prevBtn.disabled = (state.step === 0);
+  const last = (state.step === total - 1);
+  nextBtn.innerHTML = last ? '처음으로 ↺' : '다음 ›';
+  // 진행 점
+  dotsEl.innerHTML = '';
+  for(let i=0;i<total;i++){
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < state.step ? ' done' : i === state.step ? ' now' : '');
+    dotsEl.appendChild(d);
+  }
+}
+
+function next(){
+  if(state.view !== 'story') return;
+  const total = buildSteps(STORIES[state.story]).length;
+  if(state.step < total - 1){ state.step++; render(); }
+  else { goHome(); } // 마지막에서 다음 → 처음으로
+}
+function prev(){
+  if(state.view !== 'story') return;
+  if(state.step > 0){ state.step--; render(); }
+}
+function goHome(){ state = {view:'home', story:0, step:0}; render(); }
+
+prevBtn.addEventListener('click', prev);
+nextBtn.addEventListener('click', next);
+homeTool.addEventListener('click', goHome);
+
+/* ================= 전체화면 ================= */
+document.getElementById('fsTool').addEventListener('click', toggleFs);
+function toggleFs(){
+  if(!document.fullscreenElement){ document.documentElement.requestFullscreen?.(); }
+  else { document.exitFullscreen?.(); }
+}
+
+/* ================= 토론 타이머 ================= */
+const overlay = document.getElementById('overlay');
+const timerNum = document.getElementById('timerNum');
+const timerLabel = document.getElementById('timerLabel');
+const timerToggleBtn = document.getElementById('timerToggle');
+let timerRemain = 180, timerId = null, timerRunning = false;
+
+function fmt(s){ const m = Math.floor(s/60); const ss = s%60; return m + ':' + String(ss).padStart(2,'0'); }
+function paintTimer(){ timerNum.textContent = fmt(timerRemain); }
+function openTimer(){ overlay.classList.add('on'); stopTimer(); setTimer(180); }
+function closeTimer(){ overlay.classList.remove('on'); stopTimer(); }
+function setTimer(sec){ timerRemain = sec; timerNum.classList.remove('timer-done'); timerLabel.textContent='모둠 토론 시간'; paintTimer(); }
+function stopTimer(){ clearInterval(timerId); timerId=null; timerRunning=false; timerToggleBtn.textContent='시작'; }
+function tick(){
+  if(timerRemain > 0){ timerRemain--; paintTimer(); }
+  if(timerRemain <= 0){ stopTimer(); timerNum.classList.add('timer-done'); timerLabel.textContent='시간 종료!'; chime(); }
+}
+function startTimer(){ if(timerRunning || timerRemain<=0) return; timerRunning=true; timerToggleBtn.textContent='멈춤'; timerId=setInterval(tick,1000); }
+function toggleTimer(){ timerRunning ? stopTimer() : startTimer(); }
+
+// 종료 알림음 (WebAudio, 실패해도 무시)
+function chime(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.18,0.36].forEach((t,i)=>{
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = [880,1046,1318][i]; o.type='sine';
+      o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime+t);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime+t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+t+0.4);
+      o.start(ctx.currentTime+t); o.stop(ctx.currentTime+t+0.42);
+    });
+  }catch(e){}
+}
+
+document.getElementById('timerTool').addEventListener('click', openTimer);
+document.getElementById('timerClose').addEventListener('click', closeTimer);
+timerToggleBtn.addEventListener('click', toggleTimer);
+document.querySelectorAll('.pbtn').forEach(b=>{
+  b.addEventListener('click', ()=>{ stopTimer(); setTimer(parseInt(b.dataset.min)*60); });
+});
+
+/* ================= 키보드 조작 ================= */
+document.addEventListener('keydown', (e)=>{
+  if(overlay.classList.contains('on')){
+    if(e.key === 'Escape') closeTimer();
+    if(e.key === ' '){ e.preventDefault(); toggleTimer(); }
+    return;
+  }
+  switch(e.key){
+    case 'ArrowRight': case 'PageDown': next(); break;
+    case 'ArrowLeft': case 'PageUp': prev(); break;
+    case 'Escape': if(state.view==='story') goHome(); break;
+    case 'f': case 'F': toggleFs(); break;
+    case 't': case 'T': openTimer(); break;
+  }
+});
+
+/* ================= 시작 ================= */
+render();
+</script>
+</body>
+</html>
